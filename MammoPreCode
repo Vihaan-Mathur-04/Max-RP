@@ -1,0 +1,60 @@
+import pandas as pd
+import re
+
+def count_mentions(text, pattern):
+    if pd.isna(text):
+        return 0
+    return len(re.findall(pattern, text, flags=re.IGNORECASE))
+
+
+def process_reports(input_path, output_path="birad_acr_counts.xlsx"):
+    
+    # Load dataset
+    if input_path.endswith(".csv"):
+        df = pd.read_csv(input_path)
+    elif input_path.endswith(".xlsx") or input_path.endswith(".xls"):
+        df = pd.read_excel(input_path)
+    else:
+        raise ValueError("Unsupported file format. Use CSV or Excel.")
+
+    # Ensure required columns exist
+    if "Report" not in df.columns:
+        raise ValueError("Column 'Report' not found.")
+    if "ID" not in df.columns:
+        raise ValueError("Column 'ID' not found.")
+
+    # 🔹 Slice Excel rows 200–399 (inclusive)
+    df_subset = df.iloc[198:398].copy()
+
+    birad_pattern = r"\bbi[\s\-]?rad[s]?\b"
+    acr_pattern = r"\bacr\b"
+
+    results = []
+
+    for _, row in df_subset.iterrows():
+        report_text = row["Report"]
+        report_id = row["ID"]  # Use actual ID from dataset
+
+        birad_count = count_mentions(report_text, birad_pattern)
+        acr_count = count_mentions(report_text, acr_pattern)
+
+        results.append({
+            "Report_ID": report_id,
+            "BIRAD_Mentions": birad_count,
+            "ACR_Mentions": acr_count
+        })
+
+    output_df = pd.DataFrame(results)
+    output_df.to_excel(output_path, index=False)
+
+    print(f"Processing complete. Output saved to: {output_path}")
+
+
+if __name__ == "__main__":
+    
+    # ==========================================
+    # 🔽 PUT YOUR FILE PATH HERE 🔽
+    INPUT_PATH = r"C:\Users\Vihaan\OneDrive\Desktop\Max RP\Mix_Reports (1).xlsx"
+    # ==========================================
+
+    process_reports(INPUT_PATH)
